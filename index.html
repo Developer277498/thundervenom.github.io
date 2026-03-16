@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThunderVenom • Digital Ecosystem</title>
+    
+    <!-- Advanced Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        /* Reset & Variables */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #7B2EDA;
+            --secondary: #00FFD1;
+            --dark: #0A0C0F;
+            --darker: #050608;
+            --light: #E0E0E0;
+            --gray: #1E242B;
+            --gradient: linear-gradient(135deg, var(--primary), var(--secondary));
+            --font-mono: 'Fira Code', 'Courier New', monospace;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background: var(--dark);
+            color: var(--light);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Custom Cursor */
+        .cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--secondary);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: all 0.1s ease;
+            transition-property: width, height, border;
+            will-change: width, height, transform;
+            transform: translate(-50%, -50%);
+            mix-blend-mode: difference;
+        }
+
+        .cursor-follower {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 255, 209, 0.1);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+            transition: all 0.3s ease;
+            will-change: width, height, transform;
+            transform: translate(-50%, -50%);
+        }
+
+        /* 3D Background Canvas */
+        #canvas-3d {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        /* Particles Container */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--darker);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader {
+            text-align: center;
+        }
+
+        .loader-text {
+            font-family: var(--font-mono);
+            color: var(--secondary);
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            letter-spacing: 5px;
+        }
+
+        .loader-bar {
+            width: 300px;
+            height: 2px;
+            background: var(--gray);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .loader-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 50%;
+            height: 100%;
+            background: var(--gradient);
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { left: -50%; }
+            100% { left: 100%; }
+        }
+
+        /* Header Section */
+        .header {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .glitch-wrapper {
+            position: relative;
+        }
+
+        .glitch {
+            font-size: 6rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            position: relative;
+            text-shadow: 0.05em 0 0 var(--primary), -0.05em -0.025em 0 var(--secondary);
+            animation: glitch 725ms infinite;
+            letter-spacing: 10px;
+        }
+
+        .glitch span {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .glitch span:first-child {
+            animation: glitch 500ms infinite;
+            clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+            transform: translate(-0.04em, -0.03em);
+            opacity: 0.75;
+        }
+
+        .glitch span:last-child {
+            animation: glitch 375ms infinite;
+            clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+            transform: translate(0.04em, 0.03em);
+            opacity: 0.75;
+        }
+
+        @keyframes glitch {
+            0% { text-shadow: 0.05em 0 0 var(--primary), -0.05em -0.025em 0 var(--secondary); }
+            14% { text-shadow: 0.05em 0 0 var(--primary), -0.05em -0.025em 0 var(--secondary); }
+            15% { text-shadow: -0.05em -0.025em 0 var(--primary), 0.025em 0.05em 0 var(--secondary); }
+            49% { text-shadow: -0.05em -0.025em 0 var(--primary), 0.025em 0.05em 0 var(--secondary); }
+            50% { text-shadow: 0.025em 0.05em 0 var(--primary), 0.05em 0 0 var(--secondary); }
+            99% { text-shadow: 0.025em 0.05em 0 var(--primary), 0.05em 0 0 var(--secondary); }
+            100% { text-shadow: 0.05em 0 0 var(--primary), -0.05em -0.025em 0 var(--secondary); }
+        }
+
+        .title {
+            font-size: 2rem;
+            color: var(--secondary);
+            margin: 1rem 0;
+            font-family: var(--font-mono);
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeUp 1s forwards 0.5s;
+        }
+
+        .tagline {
+            font-size: 1.2rem;
+            color: var(--primary);
+            font-family: var(--font-mono);
+            border-right: 2px solid var(--secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            width: 0;
+            animation: typing 3s forwards 1s, blink 0.75s infinite;
+        }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 380px; }
+        }
+
+        @keyframes blink {
+            50% { border-color: transparent; }
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Stats Counter */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            margin: 4rem 0;
+            padding: 2rem;
+            background: rgba(18, 22, 27, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(123, 46, 218, 0.3);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: bold;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+        }
+
+        .stat-label {
+            color: var(--light);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        /* Skills Matrix with 3D Cards */
+        .section-title {
+            font-size: 2.5rem;
+            margin: 4rem 0 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            position: relative;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 50px;
+            height: 50px;
+            background: var(--gradient);
+            border-radius: 10px;
+            transform: rotate(45deg);
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, var(--primary), transparent);
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            perspective: 1000px;
+        }
+
+        .skill-card {
+            background: rgba(18, 22, 27, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(123, 46, 218, 0.2);
+            border-radius: 20px;
+            padding: 2rem;
+            transform-style: preserve-3d;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .skill-card:hover {
+            transform: translateY(-10px) rotateX(5deg) rotateY(5deg);
+            border-color: var(--secondary);
+            box-shadow: 20px 20px 30px rgba(0, 255, 209, 0.2);
+        }
+
+        .skill-header {
+            font-size: 1.3rem;
+            color: var(--secondary);
+            font-family: var(--font-mono);
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .skill-header::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 50px;
+            height: 2px;
+            background: var(--primary);
+        }
+
+        .skill-items {
+            list-style: none;
+        }
+
+        .skill-items li {
+            margin: 1rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: #B0B0B0;
+            transition: all 0.3s ease;
+        }
+
+        .skill-items li:hover {
+            color: var(--secondary);
+            transform: translateX(10px);
+        }
+
+        .skill-items li::before {
+            content: '>';
+            color: var(--primary);
+            position: absolute;
+            left: 0;
+            font-family: var(--font-mono);
+        }
+
+        /* Projects Showcase */
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .project-card {
+            background: rgba(18, 22, 27, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            transition: all 0.5s ease;
+            border: 1px solid rgba(123, 46, 218, 0.2);
+        }
+
+        .project-card:hover {
+            transform: scale(1.02);
+            border-color: var(--secondary);
+        }
+
+        .project-preview {
+            height: 200px;
+            background: var(--gradient);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .preview-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .project-content {
+            padding: 2rem;
+        }
+
+        .project-status {
+            display: inline-block;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            font-family: var(--font-mono);
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-live { background: var(--secondary); color: var(--dark); }
+        .status-beta { background: var(--primary); color: white; }
+        .status-dev { background: #FF4444; color: white; }
+
+        .project-title {
+            font-size: 1.8rem;
+            color: white;
+            margin-bottom: 1rem;
+        }
+
+        .project-description {
+            color: #B0B0B0;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tech-tag {
+            background: rgba(0, 255, 209, 0.1);
+            color: var(--secondary);
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-family: var(--font-mono);
+            border: 1px solid rgba(0, 255, 209, 0.3);
+        }
+
+        .project-stats {
+            display: flex;
+            gap: 1.5rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 1rem;
+        }
+
+        .project-stat {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--primary);
+        }
+
+        /* Trading Dashboard */
+        .trading-dashboard {
+            background: rgba(18, 22, 27, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 3rem;
+            margin: 4rem 0;
+            border: 1px solid rgba(123, 46, 218, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .trading-dashboard::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, var(--primary), transparent, var(--secondary), transparent);
+            animation: rotate 10s linear infinite;
+            opacity: 0.1;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .trading-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .trading-title {
+            font-size: 2.5rem;
+            color: var(--secondary);
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #FF4444;
+        }
+
+        .pulse {
+            width: 10px;
+            height: 10px;
+            background: #FF4444;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0); }
+        }
+
+        .market-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            position: relative;
+        }
+
+        .chart-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            padding: 1rem;
+            height: 300px;
+        }
+
+        .trading-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .market-stat {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .market-value {
+            font-size: 2rem;
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        /* Connect Section with Hologram Effect */
+        .connect-section {
+            margin: 4rem 0;
+            padding: 3rem;
+            background: rgba(18, 22, 27, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            border: 1px solid rgba(123, 46, 218, 0.3);
+            position: relative;
+        }
+
+        .hologrid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                linear-gradient(90deg, rgba(123, 46, 218, 0.1) 1px, transparent 1px),
+                linear-gradient(0deg, rgba(0, 255, 209, 0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+            pointer-events: none;
+            animation: hologrid 20s linear infinite;
+        }
+
+        @keyframes hologrid {
+            0% { background-position: 0 0; }
+            100% { background-position: 30px 30px; }
+        }
+
+        .social-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            position: relative;
+        }
+
+        .social-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            text-decoration: none;
+            color: white;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .social-link:hover {
+            border-color: var(--secondary);
+            transform: translateX(10px);
+            background: rgba(123, 46, 218, 0.2);
+        }
+
+        .social-icon {
+            font-size: 2rem;
+        }
+
+        .social-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .social-platform {
+            font-size: 0.8rem;
+            color: var(--primary);
+        }
+
+        .social-handle {
+            font-size: 1.1rem;
+            font-family: var(--font-mono);
+        }
+
+        /* Terminal Effect */
+        .terminal-line {
+            font-family: var(--font-mono);
+            color: var(--secondary);
+            margin: 0.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .prompt {
+            color: var(--primary);
+        }
+
+        .command {
+            color: var(--light);
+        }
+
+        .response {
+            color: var(--secondary);
+            margin-left: 2rem;
+        }
+
+        /* Floating Navigation */
+        .floating-nav {
+            position: fixed;
+            right: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+        }
+
+        .nav-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--gray);
+            border-radius: 50%;
+            margin: 1rem 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-dot:hover {
+            background: var(--secondary);
+            transform: scale(1.5);
+        }
+
+        .nav-dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        .nav-dot::before {
+            content: attr(data-tooltip);
+            position: absolute;
+            right: 25px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary);
+            color: white;
+            padding: 0.3rem 1rem;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .nav-dot:hover::before {
+            opacity: 1;
+            right: 35px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .glitch { font-size: 3rem; }
+            .stats-container { grid-template-columns: repeat(2, 1fr); }
+            .market-grid { grid-template-columns: 1fr; }
+            .floating-nav { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Custom Cursor -->
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loading">
+        <div class="loader">
+            <div class="loader-text">THUNDERVENOM</div>
+            <div class="loader-bar"></div>
+        </div>
+    </div>
+
+    <!-- 3D Canvas -->
+    <canvas id="canvas-3d"></canvas>
+
+    <!-- Particles -->
+    <div id="particles"></div>
+
+    <!-- Floating Navigation -->
+    <div class="floating-nav">
+        <div class="nav-dot" data-tooltip="Home"></div>
+        <div class="nav-dot" data-tooltip="Skills"></div>
+        <div class="nav-dot" data-tooltip="Projects"></div>
+        <div class="nav-dot" data-tooltip="Trading"></div>
+        <div class="nav-dot" data-tooltip="Connect"></div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="glitch-wrapper">
+                <h1 class="glitch">
+                    ThunderVenom
+                    <span>ThunderVenom</span>
+                    <span>ThunderVenom</span>
+                </h1>
+            </div>
+            <div class="title">Digital Architect & Automation Expert</div>
+            <div class="tagline">// Building tools. Securing servers. Trading smart.</div>
+            
+            <!-- Terminal Intro -->
+            <div style="margin-top: 3rem;">
+                <div class="terminal-line">
+                    <span class="prompt">$></span>
+                    <span class="command">whoami</span>
+                </div>
+                <div class="terminal-line response">ThunderVenom :: Digital Ecosystem Architect</div>
+                <div class="terminal-line">
+                    <span class="prompt">$></span>
+                    <span class="command">systemctl status</span>
+                </div>
+                <div class="terminal-line response">● All systems operational | Uptime: 24/7</div>
+            </div>
+
+            <!-- Stats Counter -->
+            <div class="stats-container">
+                <div class="stat">
+                    <div class="stat-number" data-target="47">0</div>
+                    <div class="stat-label">Projects Deployed</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" data-target="32">0</div>
+                    <div class="stat-label">Successful Trades</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" data-target="99.9">0</div>
+                    <div class="stat-label">Uptime %</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" data-target="50">0</div>
+                    <div class="stat-label">Discord Servers</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Skills Matrix -->
+        <h2 class="section-title">Skills Matrix</h2>
+        <div class="skills-grid">
+            <!-- Skill Cards with 3D effect -->
+            <div class="skill-card">
+                <div class="skill-header">$ discord/automation</div>
+                <ul class="skill-items">
+                    <li>Discord Bot Development</li>
+                    <li>API Integration</li>
+                    <li>Automation Scripts</li>
+                    <li>Moderation Systems</li>
+                    <li>Webhook Management</li>
+                </ul>
+            </div>
+
+            <div class="skill-card">
+                <div class="skill-header">$ web/development</div>
+                <ul class="skill-items">
+                    <li>Frontend Architecture</li>
+                    <li>Responsive Design</li>
+                    <li>Web Performance</li>
+                    <li>Cross-browser Support</li>
+                    <li>PWA Development</li>
+                </ul>
+            </div>
+
+            <div class="skill-card">
+                <div class="skill-header">$ backend/systems</div>
+                <ul class="skill-items">
+                    <li>Server Management</li>
+                    <li>Database Optimization</li>
+                    <li>API Development</li>
+                    <li>Security Hardening</li>
+                    <li>Load Balancing</li>
+                </ul>
+            </div>
+
+            <div class="skill-card">
+                <div class="skill-header">$ trading/tools</div>
+                <ul class="skill-items">
+                    <li>Tool Flipping</li>
+                    <li>Digital Asset Trading</li>
+                    <li>Market Analysis</li>
+                    <li>Strategic Reselling</li>
+                    <li>Price Optimization</li>
+                </ul>
+            </div>
+
+            <div class="skill-card">
+                <div class="skill-header">$ security/hardening</div>
+                <ul class="skill-items">
+                    <li>Server Protection</li>
+                    <li>Firewall Configuration</li>
+                    <li>Access Control</li>
+                    <li>Vulnerability Scanning</li>
+                    <li>Penetration Testing</li>
+                </ul>
+            </div>
+
+            <div class="skill-card">
+                <div class="skill-header">$ database/management</div>
+                <ul class="skill-items">
+                    <li>Query Optimization</li>
+                    <li>Data Modeling</li>
+                    <li>Backup Solutions</li>
+                    <li>Performance Tuning</li>
+                    <li>Replication</li>
+                </ul>
+            </div>
+
+            <div class="skill-card">
+                <div class="skill-header">$ devops/tools</div>
+                <ul class="skill-items">
+                    <li>Deployment Strategies</li>
+                    <li>Monitoring Setup</li>
+                    <li>CI/CD Principles</li>
+                    <li>Container Management</li>
+                    <li>Infrastructure as Code</li>
+                </ul>
+            </div>
+
+            <div class="skill-card">
+                <div class="skill-header">$ ai/integration</div>
+                <ul class="skill-items">
+                    <li>LLM Integration</li>
+                    <li>AI Bot Development</li>
+                    <li>Automation Logic</li>
+                    <li>NLP Systems</li>
+                    <li>Neural Networks</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Projects Section -->
+        <h2 class="section-title">OnGoing Projects</h2>
+        <div class="projects-grid">
+            <!-- Project 1 -->
+            <div class="project-card">
+                <div class="project-preview">
+                    <canvas class="preview-canvas" id="project1-canvas"></canvas>
+                </div>
+                <div class="project-content">
+                    <span class="project-status status-live">[LIVE]</span>
+                    <h3 class="project-title">VenomGuard Discord Bot</h3>
+                    <p class="project-description">Advanced moderation bot with auto-moderation, logging, and custom command system. Used by 50+ servers with 99.9% uptime.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">#Discord.js</span>
+                        <span class="tech-tag">#Node.js</span>
+                        <span class="tech-tag">#MongoDB</span>
+                        <span class="tech-tag">#Redis</span>
+                    </div>
+                    <div class="project-stats">
+                        <div class="project-stat">⚡ 20+ Servers</div>
+                        <div class="project-stat">📊 99.9% Uptime</div>
+                        <div class="project-stat">👥 2K+ Users</div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Project 2 -->
+            <div class="project-card">
+                <div class="project-preview">
+                    <canvas class="preview-canvas" id="project2-canvas"></canvas>
+                </div>
+                <div class="project-content">
+                    <span class="project-status status-beta">[BETA]</span>
+                    <h3 class="project-title">ThunderStore Platform</h3>
+                    <p class="project-description">E-commerce template for digital product sellers with integrated payment processing and inventory management.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">#React</span>
+                        <span class="tech-tag">#Express</span>
+                        <span class="tech-tag">#StripeAPI</span>
+                        <span class="tech-tag">#PostgreSQL</span>
+                    </div>
+                    <div class="project-stats">
+                        <div class="project-stat">💰 15+ Sellers</div>
+                        <div class="project-stat">📦 200+ Products</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project 3 -->
+            <div class="project-card">
+                <div class="project-preview">
+                    <canvas class="preview-canvas" id="project3-canvas"></canvas>
+                </div>
+                <div class="project-content">
+                    <span class="project-status status-live">[LIVE]</span>
+                    <h3 class="project-title">AutoTrader Toolkit</h3>
+                    <p class="project-description">Collection of scripts and tools for monitoring digital marketplaces and identifying profitable trading opportunities.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">#Python</span>
+                        <span class="tech-tag">#Automation</span>
+                        <span class="tech-tag">#MarketAnalysis</span>
+                        <span class="tech-tag">#API</span>
+                    </div>
+                    <div class="project-stats">
+                        <div class="project-stat">📈 47% ROI</div>
+                        <div class="project-stat">⚡ Real-time</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project 4 -->
+            <div class="project-card">
+                <div class="project-preview">
+                    <canvas class="preview-canvas" id="project4-canvas"></canvas>
+                </div>
+                <div class="project-content">
+                    <span class="project-status status-dev">[DEV]</span>
+                    <h3 class="project-title">Multi-Server Control Panel</h3>
+                    <p class="project-description">Unified dashboard for managing multiple Discord bots, web services, and server instances from one interface.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">#Socket.IO</span>
+                        <span class="tech-tag">#React</span>
+                        <span class="tech-tag">#Node.js</span>
+                        <span class="tech-tag">#Docker</span>
+                    </div>
+                    <div class="project-stats">
+                        <div class="project-stat">🔧 In Development</div>
+                        <div class="project-stat">🎯 Q1 2024</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trading Dashboard -->
+        <div class="trading-dashboard">
+            <div class="trading-header">
+                <h2 class="trading-title">Trading Analytics</h2>
+                <div class="live-indicator">
+                    <span class="pulse"></span>
+                    <span>LIVE MARKET DATA</span>
+                </div>
+            </div>
+            
+            <div class="market-grid">
+                <div class="chart-container">
+                    <canvas id="tradingChart"></canvas>
+                </div>
+                <div class="trading-stats">
+                    <div class="market-stat">
+                        <div class="market-value" id="portfolioValue">$47.2K</div>
+                        <div>Portfolio Value</div>
+                    </div>
+                    <div class="market-stat">
+                        <div class="market-value" id="dailyProfit">+$2.4K</div>
+                        <div>Daily Profit</div>
+                    </div>
+                    <div class="market-stat">
+                        <div class="market-value" id="assets">32</div>
+                        <div>Assets</div>
+                    </div>
+                    <div class="market-stat">
+                        <div class="market-value" id="roi">+156%</div>
+                        <div>Total ROI</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Connect Section -->
+        <div class="connect-section">
+            <div class="hologrid"></div>
+            <h2 class="section-title">Connect</h2>
+            <div class="social-links">
+                <a href="#" class="social-link">
+                    <span class="social-icon">💬</span>
+                    <div class="social-info">
+                        <span class="social-platform">DISCORD</span>
+                        <span class="social-handle">thunder_venom2</span>
+                    </div>
+                </a>
+                <a href="#" class="social-link">
+                    <span class="social-icon">📁</span>
+                    <div class="social-info">
+                        <span class="social-platform">GITHUB</span>
+                        <span class="social-handle">/ThunderVenom</span>
+                    </div>
+                </a>
+                <a href="#" class="social-link">
+                    <span class="social-icon">📱</span>
+                    <div class="social-info">
+                        <span class="social-platform">TELEGRAM</span>
+                        <span class="social-handle">@ThunderVenom</span>
+                    </div>
+                </a>
+                <a href="#" class="social-link">
+                    <span class="social-icon">📧</span>
+                    <div class="social-info">
+                        <span class="social-platform">EMAIL</span>
+                        <span class="social-handle">thundervenom67@gmail.com</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Advanced JavaScript with multiple features
+        
+        // Loading Screen
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loading').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loading').style.display = 'none';
+                }, 500);
+            }, 2000);
+        });
+
+        // Custom Cursor
+        const cursor = document.querySelector('.cursor');
+        const follower = document.querySelector('.cursor-follower');
+
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+            follower.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+        });
+
+        // Cursor effects on hover
+        document.querySelectorAll('a, button, .skill-card, .project-card').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursor.style.width = '40px';
+                cursor.style.height = '40px';
+                cursor.style.borderColor = 'var(--primary)';
+            });
+            
+            el.addEventListener('mouseleave', () => {
+                cursor.style.width = '20px';
+                cursor.style.height = '20px';
+                cursor.style.borderColor = 'var(--secondary)';
+            });
+        });
+
+        // 3D Background with Three.js
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas-3d'), alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        // Create particles
+        const geometry = new THREE.BufferGeometry();
+        const vertices = [];
+        
+        for (let i = 0; i < 5000; i++) {
+            const x = (Math.random() - 0.5) * 2000;
+            const y = (Math.random() - 0.5) * 2000;
+            const z = (Math.random() - 0.5) * 2000;
+            vertices.push(x, y, z);
+        }
+        
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        
+        const material = new THREE.PointsMaterial({
+            color: 0x7B2EDA,
+            size: 0.5,
+            transparent: true,
+            blending: THREE.AdditiveBlending
+        });
+        
+        const particles = new THREE.Points(geometry, material);
+        scene.add(particles);
+
+        camera.position.z = 1000;
+
+        // Animation
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            particles.rotation.x += 0.0001;
+            particles.rotation.y += 0.0002;
+            
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+
+        // Resize handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Particles.js for background
+        particlesJS('particles', {
+            particles: {
+                number: { value: 80, density: { enable: true, value_area: 800 } },
+                color: { value: '#00FFD1' },
+                shape: { type: 'circle' },
+                opacity: { value: 0.5, random: true },
+                size: { value: 3, random: true },
+                line_linked: {
+                    enable: true,
+                    distance: 150,
+                    color: '#7B2EDA',
+                    opacity: 0.4,
+                    width: 1
+                },
+                move: {
+                    enable: true,
+                    speed: 2,
+                    direction: 'none',
+                    random: true,
+                    straight: false,
+                    out_mode: 'out',
+                    bounce: false
+                }
+            },
+            interactivity: {
+                detect_on: 'canvas',
+                events: {
+                    onhover: { enable: true, mode: 'repulse' },
+                    onclick: { enable: true, mode: 'push' },
+                    resize: true
+                }
+            },
+            retina_detect: true
+        });
+
+        // Counter Animation
+        const counters = document.querySelectorAll('.stat-number');
+        const speed = 200;
+
+        counters.forEach(counter => {
+            const animate = () => {
+                const value = +counter.getAttribute('data-target');
+                const data = +counter.innerText;
+                
+                const time = value / speed;
+                if (data < value) {
+                    counter.innerText = Math.ceil(data + time);
+                    setTimeout(animate, 1);
+                } else {
+                    counter.innerText = value;
+                }
+            }
+            
+            animate();
+        });
+
+        // Trading Chart
+        const ctx = document.getElementById('tradingChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [{
+                    label: 'Portfolio Value',
+                    data: [32000, 35000, 41000, 39000, 45000, 47200],
+                    borderColor: '#00FFD1',
+                    backgroundColor: 'rgba(0, 255, 209, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(123, 46, 218, 0.1)' },
+                        ticks: { color: '#E0E0E0' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#E0E0E0' }
+                    }
+                }
+            }
+        });
+
+        // Project Previews Canvas Animation
+        const projectCanvases = ['project1-canvas', 'project2-canvas', 'project3-canvas', 'project4-canvas'];
+        
+        projectCanvases.forEach(id => {
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            
+            function resize() {
+                width = canvas.clientWidth;
+                height = canvas.clientHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+            
+            window.addEventListener('resize', resize);
+            resize();
+            
+            // Animated background for projects
+            function draw() {
+                if (!ctx) return;
+                
+                const gradient = ctx.createLinearGradient(0, 0, width, height);
+                gradient.addColorStop(0, '#7B2EDA');
+                gradient.addColorStop(1, '#00FFD1');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+                
+                // Draw some shapes
+                ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+                ctx.lineWidth = 2;
+                
+                for (let i = 0; i < 5; i++) {
+                    ctx.beginPath();
+                    ctx.arc(width * Math.random(), height * Math.random(), 30, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            
+            draw();
+        });
+
+        // Scroll Animation with GSAP
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Animate sections on scroll
+        gsap.utils.toArray('.skill-card, .project-card, .trading-dashboard, .connect-section').forEach(element => {
+            gsap.from(element, {
+                scrollTrigger: {
+                    trigger: element,
+                    start: 'top bottom',
+                    end: 'bottom top',
+                    toggleActions: 'play none none reverse'
+                },
+                opacity: 0,
+                y: 50,
+                duration: 1,
+                ease: 'power3.out'
+            });
+        });
+
+        // Floating Navigation
+        const sections = document.querySelectorAll('.header, .skills-grid, .projects-grid, .trading-dashboard, .connect-section');
+        const navDots = document.querySelectorAll('.nav-dot');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (pageYOffset >= sectionTop - sectionHeight / 3) {
+                    current = section.getAttribute('id') || '';
+                }
+            });
+
+            navDots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === [...sections].findIndex(s => s.id === current));
+            });
+        });
+
+        navDots.forEach((dot, index) => {
+            dot.addEventListener('click', () => {
+                const targetSection = sections[index];
+                targetSection.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // Random market updates simulation
+        setInterval(() => {
+            const portfolio = document.getElementById('portfolioValue');
+            const daily = document.getElementById('dailyProfit');
+            
+            if (portfolio && daily) {
+                const change = (Math.random() * 200 - 100).toFixed(0);
+                const currentValue = 47200 + parseInt(change);
+                portfolio.innerText = `$${currentValue.toLocaleString()}`;
+                daily.innerText = change > 0 ? `+$${change}` : `-$${Math.abs(change)}`;
+                daily.style.color = change > 0 ? '#00FFD1' : '#FF4444';
+            }
+        }, 5000);
+
+        // Console greeting
+        console.log('%c⚡ ThunderVenom Portfolio ⚡', 'color: #7B2EDA; font-size: 16px; font-weight: bold;');
+        console.log('%cDigital Ecosystem Loaded', 'color: #00FFD1; font-size: 12px;');
+    </script>
+</body>
+</html>
